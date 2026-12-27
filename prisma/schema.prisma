@@ -1,0 +1,726 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model PlatformUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  status       String   @default("ACTIVE")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  roles PlatformUserRole[]
+
+  @@index([status])
+}
+
+model PlatformRole {
+  id       String @id @default(cuid())
+  key      String @unique
+  name     String
+  isSystem Boolean @default(true)
+
+  users PlatformUserRole[]
+}
+
+model PlatformUserRole {
+  id             String @id @default(cuid())
+  platformUserId String
+  platformRoleId String
+
+  platformUser PlatformUser @relation(fields: [platformUserId], references: [id], onDelete: Cascade)
+  platformRole PlatformRole @relation(fields: [platformRoleId], references: [id], onDelete: Cascade)
+
+  @@unique([platformUserId, platformRoleId])
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  timezone  String   @default("Asia/Jakarta")
+  status    String   @default("ACTIVE")
+  autoBillingEnabled Boolean @default(true)
+  billingDueDay      Int     @default(10)
+  billingBankInfo    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branches        Branch[]
+  users            User[]
+  roles            Role[]
+  permissions      Permission[]
+  userBranchAssignments UserBranchAssignment[]
+  studentProfiles  StudentProfile[]
+  guardianProfiles GuardianProfile[]
+  students         Student[]
+  guardians        Guardian[]
+  tutors          Tutor[]
+  subjects        Subject[]
+  packages        Package[]
+  studentPackages StudentPackage[]
+  classes         Class[]
+  sessions        Session[]
+  invoices        Invoice[]
+  payments        Payment[]
+  auditLogs       AuditLog[]
+  monthlyBillingPlans MonthlyBillingPlan[]
+  admissionLeads  AdmissionLead[]
+  admissionEvents AdmissionEvent[]
+  workflowConfig  TenantWorkflowConfig?
+
+  @@index([status])
+}
+
+model Branch {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  code      String?
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  tenant          Tenant                @relation(fields: [tenantId], references: [id])
+  students        Student[]
+  classes         Class[]
+  sessions        Session[]
+  studentPackages StudentPackage[]
+  invoices        Invoice[]
+  userAssignments UserBranchAssignment[]
+  admissionLeads  AdmissionLead[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  tenantId     String
+  email        String
+  name         String
+  passwordHash String
+  status       String   @default("active") // active, inactive
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant            Tenant                 @relation(fields: [tenantId], references: [id])
+  userRoles         UserRole[]
+  branchAssignments UserBranchAssignment[]
+  studentProfile    StudentProfile?
+  guardianProfile   GuardianProfile?
+  tutor             Tutor?
+  auditLogs         AuditLog[]             @relation("ActorLogs")
+  markedAttendances SessionAttendance[]    @relation("MarkedBy")
+  sessionNotes      SessionNote[]
+  verifiedPayments  Payment[]              @relation("VerifiedBy")
+  assignedLeads     AdmissionLead[]        @relation("AssignedLead")
+  admissionEvents   AdmissionEvent[]
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+}
+
+model Role {
+  id          String @id @default(cuid())
+  tenantId    String
+  name        String // PLATFORM_SUPER_ADMIN, ORGANIZATION_OWNER, ...
+  label       String
+  scopeType   String @default("TENANT")
+  isSystem    Boolean @default(true)
+  description String?
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id])
+  userRoles   UserRole[]
+  permissions RolePermission[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, isSystem])
+}
+
+model Permission {
+  id          String @id @default(cuid())
+  tenantId    String
+  key         String
+  module      String
+  resource    String
+  action      String
+  description String?
+
+  tenant Tenant           @relation(fields: [tenantId], references: [id])
+  roles  RolePermission[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId, module])
+}
+
+model RolePermission {
+  id           String @id @default(cuid())
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+model UserRole {
+  id     String @id @default(cuid())
+  userId String
+  roleId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+}
+
+model UserBranchAssignment {
+  id       String @id @default(cuid())
+  tenantId String
+  userId   String
+  branchId String
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, branchId])
+  @@index([tenantId, branchId])
+}
+
+model Subject {
+  id       String  @id @default(cuid())
+  tenantId String
+  name     String
+  active   Boolean @default(true)
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  packages Package[]
+  classes  Class[]
+  sessions Session[]
+  tutors   TutorSubject[]
+
+  @@unique([tenantId, name])
+}
+
+model Student {
+  id        String   @id @default(cuid())
+  tenantId  String
+  branchId  String?
+  code      String?
+  rfidUid   String? // UID kartu RFID (dinormalisasi huruf besar), unik per tenant
+  name      String
+  school    String?
+  level     String?
+  phone     String?
+  parentName String?
+  status    String   @default("active") // prospect, active, inactive, graduated
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  branch          Branch?          @relation(fields: [branchId], references: [id])
+  studentProfile  StudentProfile?
+  guardians       StudentGuardian[]
+  enrollments     ClassStudent[]
+  studentPackages StudentPackage[]
+  attendances     SessionAttendance[]
+  invoices        Invoice[]
+  payments        Payment[]
+  progressRecords ProgressRecord[]
+  privateSessions Session[]        @relation("PrivateStudent")
+  monthlyBillingPlans MonthlyBillingPlan[]
+  convertedFromLeads  AdmissionLead[] @relation("ConvertedStudent")
+
+  @@unique([tenantId, code])
+  @@unique([tenantId, rfidUid])
+  @@index([tenantId, status])
+  @@index([tenantId, name])
+}
+
+model StudentProfile {
+  id        String @id @default(cuid())
+  tenantId  String
+  userId    String @unique
+  studentId String @unique
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model GuardianProfile {
+  id         String @id @default(cuid())
+  tenantId   String
+  userId     String @unique
+  guardianId String @unique
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Guardian {
+  id       String  @id @default(cuid())
+  tenantId String
+  name     String
+  phone    String?
+  email    String?
+
+  tenant           Tenant             @relation(fields: [tenantId], references: [id])
+  students         StudentGuardian[]
+  guardianProfiles GuardianProfile[]
+
+  @@index([tenantId])
+}
+
+model StudentGuardian {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  studentId          String
+  guardianId         String
+  studentProfileId   String?  // student id mirrored for profile-scoped UI links
+  guardianProfileId  String?  // guardian profile id mirrored for profile-scoped UI links
+  relation           String?  // FATHER, MOTHER, GUARDIAN, OTHER
+  status             String   @default("ACTIVE") // ACTIVE, REVOKED, PENDING
+  isPrimary          Boolean  @default(false)
+  canViewProgress    Boolean  @default(true)
+  canViewAttendance  Boolean  @default(true)
+  canViewSchedule    Boolean  @default(true)
+  canBook            Boolean  @default(false)
+  canPay             Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, studentId, guardianId])
+  @@unique([tenantId, studentProfileId, guardianProfileId])
+  @@index([tenantId, guardianId, status])
+  @@index([tenantId, studentId, status])
+}
+
+model Tutor {
+  id       String @id @default(cuid())
+  tenantId String
+  userId   String @unique
+  bio      String?
+  status   String @default("active")
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id])
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjects TutorSubject[]
+  classes  Class[]
+  sessions Session[]
+
+  @@index([tenantId])
+}
+
+model TutorSubject {
+  id        String @id @default(cuid())
+  tutorId   String
+  subjectId String
+
+  tutor   Tutor   @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([tutorId, subjectId])
+}
+
+model Package {
+  id           String  @id @default(cuid())
+  tenantId     String
+  name         String
+  description  String?
+  type         String  @default("regular") // regular, private, group
+  mode         String  @default("offline") // online, offline, hybrid
+  subjectId    String?
+  price        Int     @default(0)
+  sessionQuota Int     @default(1)
+  validityDays Int     @default(30)
+  isActive     Boolean @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  subject         Subject?         @relation(fields: [subjectId], references: [id])
+  studentPackages StudentPackage[]
+  classes         Class[]
+  invoiceItems    InvoiceItem[]
+  monthlyBillingPlans MonthlyBillingPlan[]
+
+  @@index([tenantId, isActive])
+}
+
+model StudentPackage {
+  id             String   @id @default(cuid())
+  tenantId       String
+  branchId       String?
+  studentId      String
+  packageId      String
+  invoiceId      String?
+  status         String   @default("active") // pending, active, depleted, expired, canceled
+  totalQuota     Int
+  remainingQuota Int
+  usedQuota      Int      @default(0)
+  startsAt       DateTime
+  expiresAt      DateTime
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant      Tenant            @relation(fields: [tenantId], references: [id])
+  branch      Branch?           @relation(fields: [branchId], references: [id])
+  student     Student           @relation(fields: [studentId], references: [id])
+  package     Package           @relation(fields: [packageId], references: [id])
+  invoice     Invoice?          @relation(fields: [invoiceId], references: [id])
+  ledger      EntitlementLedger[]
+  invoiceItems InvoiceItem[]
+
+  @@index([tenantId, studentId, status])
+  @@index([tenantId, status, expiresAt])
+}
+
+model EntitlementLedger {
+  id               String   @id @default(cuid())
+  tenantId         String
+  studentPackageId String
+  studentId        String
+  sessionId        String?
+  type             String   // credit, debit, adjust
+  delta            Int
+  balanceBefore    Int
+  balanceAfter     Int
+  reason           String
+  actorId          String?
+  idempotencyKey   String?
+  note             String?
+  createdAt        DateTime @default(now())
+
+  studentPackage StudentPackage @relation(fields: [studentPackageId], references: [id])
+  session        Session?       @relation(fields: [sessionId], references: [id])
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, studentPackageId, createdAt])
+  @@index([tenantId, sessionId])
+}
+
+model Class {
+  id        String  @id @default(cuid())
+  tenantId  String
+  branchId  String?
+  subjectId String
+  tutorId   String?
+  packageId String?
+  name      String
+  mode      String  @default("offline")
+  capacity  Int     @default(10)
+  status    String  @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant      Tenant         @relation(fields: [tenantId], references: [id])
+  branch      Branch?        @relation(fields: [branchId], references: [id])
+  subject     Subject        @relation(fields: [subjectId], references: [id])
+  tutor       Tutor?         @relation(fields: [tutorId], references: [id])
+  package     Package?       @relation(fields: [packageId], references: [id])
+  enrollments ClassStudent[]
+  sessions    Session[]
+
+  @@index([tenantId, status])
+}
+
+model ClassStudent {
+  id        String   @id @default(cuid())
+  classId   String
+  studentId String
+  createdAt DateTime @default(now())
+
+  class   Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, studentId])
+}
+
+model Session {
+  id              String   @id @default(cuid())
+  tenantId        String
+  branchId        String?
+  classId         String?
+  tutorId         String?
+  studentId       String?  // for private session
+  subjectId       String?
+  type            String   @default("group") // group, private
+  mode            String   @default("offline")
+  startsAt        DateTime
+  endsAt          DateTime
+  meetingUrl      String?
+  status          String   @default("scheduled") // scheduled, done, canceled
+  sourceSessionId String?
+  notesInternal   String?
+  doneAt          DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant      Tenant              @relation(fields: [tenantId], references: [id])
+  branch      Branch?             @relation(fields: [branchId], references: [id])
+  class       Class?              @relation(fields: [classId], references: [id])
+  tutor       Tutor?              @relation(fields: [tutorId], references: [id])
+  privateStudent Student?         @relation("PrivateStudent", fields: [studentId], references: [id])
+  subject     Subject?            @relation(fields: [subjectId], references: [id])
+  attendances SessionAttendance[]
+  notes       SessionNote[]
+  ledger      EntitlementLedger[]
+
+  @@index([tenantId, startsAt])
+  @@index([tenantId, status])
+}
+
+model SessionAttendance {
+  id        String   @id @default(cuid())
+  tenantId  String
+  sessionId String
+  studentId String
+  status    String   @default("present") // present, excused, sick, absent
+  markedById String?
+  markedAt  DateTime @default(now())
+
+  session  Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student  Student @relation(fields: [studentId], references: [id])
+  markedBy User?   @relation("MarkedBy", fields: [markedById], references: [id])
+
+  @@unique([sessionId, studentId])
+  @@index([tenantId, studentId])
+}
+
+model SessionNote {
+  id        String   @id @default(cuid())
+  sessionId String
+  tutorId   String?
+  summary   String
+  createdAt DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  tutor   User?   @relation(fields: [tutorId], references: [id])
+}
+
+model ProgressRecord {
+  id         String   @id @default(cuid())
+  tenantId   String
+  studentId  String
+  sessionId  String?
+  subjectId  String?
+  score      Int?
+  note       String?
+  recordedAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id])
+
+  @@index([tenantId, studentId, recordedAt])
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  tenantId      String
+  branchId      String?
+  studentId     String
+  monthlyPlanId String?
+  billingPeriod String?
+  number        String
+  status        String   @default("issued") // draft, issued, partial, paid, overdue, void
+  issueDate     DateTime @default(now())
+  dueDate       DateTime?
+  subtotal      Int      @default(0)
+  discountAmount Int     @default(0)
+  adminFee      Int      @default(0)
+  totalAmount   Int      @default(0)
+  paidAmount    Int      @default(0)
+  balanceAmount Int      @default(0)
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  branch          Branch?          @relation(fields: [branchId], references: [id])
+  student         Student          @relation(fields: [studentId], references: [id])
+  monthlyPlan     MonthlyBillingPlan? @relation(fields: [monthlyPlanId], references: [id], onDelete: SetNull)
+  items           InvoiceItem[]
+  payments        Payment[]
+  studentPackages StudentPackage[]
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, monthlyPlanId, billingPeriod])
+  @@index([tenantId, billingPeriod])
+  @@index([tenantId, studentId, status])
+}
+
+model MonthlyBillingPlan {
+  id             String   @id @default(cuid())
+  tenantId       String
+  studentId      String
+  packageId      String?
+  title          String
+  amount         Int
+  discountAmount Int      @default(0)
+  dueDay         Int      @default(10)
+  startPeriod    String   // YYYY-MM
+  endPeriod      String?  // YYYY-MM (null = berlaku terus)
+  status         String   @default("active") // active, paused, stopped
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  student  Student   @relation(fields: [studentId], references: [id])
+  package  Package?  @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  invoices Invoice[]
+
+  @@unique([tenantId, studentId, title])
+  @@index([tenantId, status])
+  @@index([tenantId, studentId, status])
+}
+
+model InvoiceItem {
+  id               String  @id @default(cuid())
+  tenantId         String
+  invoiceId        String
+  studentPackageId String?
+  packageId        String?
+  description      String
+  qty              Int     @default(1)
+  unitPrice        Int     @default(0)
+  amount           Int     @default(0)
+
+  invoice        Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  studentPackage StudentPackage? @relation(fields: [studentPackageId], references: [id])
+  package        Package?        @relation(fields: [packageId], references: [id])
+
+  @@index([tenantId, invoiceId])
+}
+
+model Payment {
+  id             String   @id @default(cuid())
+  tenantId       String
+  invoiceId      String
+  studentId      String
+  method         String   @default("bank_transfer") // cash, bank_transfer, qris_static, ewallet, other
+  amount         Int
+  status         String   @default("pending") // pending, verified, rejected, cancelled
+  paidAt         DateTime @default(now())
+  referenceNo    String?
+  note           String?
+  proofNote      String?
+  submittedById  String?
+  verifiedById   String?
+  verifiedAt     DateTime?
+  rejectedReason String?
+  idempotencyKey String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant     Tenant  @relation(fields: [tenantId], references: [id])
+  invoice    Invoice @relation(fields: [invoiceId], references: [id])
+  student    Student @relation(fields: [studentId], references: [id])
+  verifiedBy User?   @relation("VerifiedBy", fields: [verifiedById], references: [id])
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, invoiceId, status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  beforeJson String?
+  afterJson  String?
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  actor  User?  @relation("ActorLogs", fields: [actorId], references: [id])
+
+  @@index([tenantId, entityType, entityId])
+  @@index([tenantId, createdAt])
+}
+
+model AdmissionLead {
+  id             String    @id @default(cuid())
+  tenantId       String
+  branchId       String?
+  code           String?
+  name           String
+  phone          String?
+  email          String?
+  school         String?
+  level          String?
+  source         String?   // walk_in, referral, instagram, website, other
+  sourceDetail   String?
+  status         String    @default("new") // Lead Management stage (dikonfigurasi per tenant)
+  applicationStatus String @default("draft") // Admission Management: draft, submitted, approved, rejected
+  registrationStatus String @default("pending") // Registration Workflow: pending, verified, enrolled, canceled
+  assignedToId   String?
+  followUpAt     DateTime?
+  trialAt        DateTime?
+  decisionNote   String?
+  registeredAt   DateTime?
+  notes          String?
+  convertedStudentId String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  branch          Branch?  @relation(fields: [branchId], references: [id])
+  assignedTo      User?    @relation("AssignedLead", fields: [assignedToId], references: [id])
+  convertedStudent Student? @relation("ConvertedStudent", fields: [convertedStudentId], references: [id])
+  events          AdmissionEvent[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+}
+
+model AdmissionEvent {
+  id         String   @id @default(cuid())
+  tenantId   String
+  leadId     String
+  stage      String   // lead, admission, registration
+  fromStatus String?
+  toStatus   String
+  note       String?
+  actorId    String?
+  createdAt  DateTime @default(now())
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id])
+  lead   AdmissionLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor  User?        @relation(fields: [actorId], references: [id])
+
+  @@index([tenantId, leadId, createdAt])
+}
+
+model TenantWorkflowConfig {
+  id                       String   @id @default(cuid())
+  tenantId                 String   @unique
+  leadStages               String   // JSON: [{ "key": "new", "label": "Baru" }, ...]
+  admissionStages          String   // JSON
+  registrationStages       String   // JSON
+  requireApproval          Boolean  @default(true)
+  autoCreateStudentOnEnroll Boolean @default(true)
+  updatedAt                DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+}
