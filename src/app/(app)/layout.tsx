@@ -26,6 +26,7 @@ const nav: Array<[string, string, PermissionKey, boolean?]> = [
   ["/scan", "Scan Kartu", PERMISSIONS.TENANT_ATTENDANCE_CREATE],
   ["/schedule", "Jadwal", PERMISSIONS.TENANT_SCHEDULE_READ],
   ["/academic", "Akademik", PERMISSIONS.TENANT_PROGRAM_READ, true],
+  ["/programs", "Program & Kurikulum", PERMISSIONS.TENANT_PROGRAM_READ, true],
   ["/invoices", "Invoice", PERMISSIONS.TENANT_INVOICE_READ],
   ["/payments", "Pembayaran", PERMISSIONS.TENANT_PAYMENT_READ],
   ["/billing-monthly", "Tagihan Bulanan", PERMISSIONS.TENANT_INVOICE_READ, true],

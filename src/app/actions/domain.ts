@@ -69,18 +69,34 @@ export async function updateStudentStatus(formData: FormData) {
   const id = String(formData.get("id") || "");
   const status = String(formData.get("status") || "active");
   await requireStudentAccess(context, id);
-  await prisma.student.updateMany({ where: { id, tenantId: context.tenantId }, data: { status } });
-  await prisma.auditLog.create({
-    data: {
-      tenantId: context.tenantId,
-      actorId: context.userId,
-      action: "student.status",
-      entityType: "student",
-      entityId: id,
-      afterJson: JSON.stringify({ status }),
-    },
-  });
+  const student = await prisma.student.findFirst({ where: { id, tenantId: context.tenantId } });
+  if (!student) return;
+  await prisma.$transaction([
+    prisma.student.update({ where: { id: student.id }, data: { status } }),
+    prisma.studentStatusHistory.create({
+      data: {
+        tenantId: context.tenantId,
+        studentId: student.id,
+        fromStatus: student.status,
+        toStatus: status,
+        reason: String(formData.get("reason") || "").trim() || null,
+        changedBy: context.userId,
+      },
+    }),
+    prisma.auditLog.create({
+      data: {
+        tenantId: context.tenantId,
+        actorId: context.userId,
+        action: "student.status",
+        entityType: "student",
+        entityId: student.id,
+        beforeJson: JSON.stringify({ status: student.status }),
+        afterJson: JSON.stringify({ status }),
+      },
+    }),
+  ]);
   revalidatePath("/students");
+  revalidatePath(`/students/${student.id}`);
 }
 
 export async function createPackage(formData: FormData) {

@@ -4,6 +4,7 @@ import { isTenantWide } from "@/lib/access";
 import { PERMISSIONS } from "@/lib/permissions";
 import { assignPackage, createStudent, updateStudentStatus } from "@/app/actions/domain";
 import { ROLES, type RoleKey } from "@/lib/roles";
+import Link from "next/link";
 
 
 export const instant = false;
@@ -100,7 +101,9 @@ export default async function StudentsPage() {
             {students.map((student) => (
               <tr key={student.id} className="border-t border-slate-100">
                 <td className="p-3">
-                  <div className="font-medium">{student.name}</div>
+                  <div className="font-medium">
+                    <Link href={`/students/${student.id}`} className="text-teal-800 hover:underline">{student.name}</Link>
+                  </div>
                   <div className="text-xs text-slate-500">{student.level || "-"} · {student.code || "-"}</div>
                 </td>
                 <td className="p-3">{student.status}</td>
