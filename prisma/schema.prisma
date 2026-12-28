@@ -50,6 +50,27 @@ model Tenant {
   autoBillingEnabled Boolean @default(true)
   billingDueDay      Int     @default(10)
   billingBankInfo    String?
+  // Profil organisasi (gabungan tenant-management)
+  legalName          String?
+  logoUrl            String?
+  email              String?
+  phone              String?
+  whatsapp           String?
+  website            String?
+  contactPerson      String?
+  addressLine        String?
+  city               String?
+  province           String?
+  postalCode         String?
+  country            String?  @default("ID")
+  latitude           Float?
+  longitude          Float?
+  registrationNumber String?
+  businessType       String?
+  description        String?
+  defaultOperatingHours String @default("[]")
+  branding           String   @default("{}")
+  settings           String   @default("{}")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -75,6 +96,11 @@ model Tenant {
   admissionLeads  AdmissionLead[]
   admissionEvents AdmissionEvent[]
   workflowConfig  TenantWorkflowConfig?
+  academicYears   AcademicYear[]
+  holidays        Holiday[]
+  policies        OrganizationPolicy[]
+  policyHistory   OrganizationPolicyHistory[]
+  classrooms      Classroom[]
 
   @@index([status])
 }
@@ -85,6 +111,25 @@ model Branch {
   name      String
   code      String?
   isDefault Boolean  @default(false)
+  status    String   @default("ACTIVE") // ACTIVE, INACTIVE, CLOSED
+  isMain    Boolean  @default(false)
+  timezone  String   @default("Asia/Jakarta")
+  email     String?
+  phone     String?
+  contactPerson String?
+  addressLine   String?
+  city          String?
+  province      String?
+  postalCode    String?
+  country       String? @default("ID")
+  latitude      Float?
+  longitude     Float?
+  operatingHours String @default("[]")
+  metadata       String @default("{}")
+  statusReason   String?
+  closedAt       DateTime?
+  createdBy      String?
+  updatedBy      String?
   createdAt DateTime @default(now())
 
   tenant          Tenant                @relation(fields: [tenantId], references: [id])
@@ -95,6 +140,8 @@ model Branch {
   invoices        Invoice[]
   userAssignments UserBranchAssignment[]
   admissionLeads  AdmissionLead[]
+  classrooms      Classroom[]
+  holidays        Holiday[]
 
   @@unique([tenantId, code])
   @@index([tenantId])
@@ -187,6 +234,12 @@ model UserBranchAssignment {
   tenantId String
   userId   String
   branchId String
+  role      String   @default("STAFF")
+  status    String   @default("ACTIVE") // ACTIVE, ENDED
+  startDate DateTime @default(now())
+  endDate   DateTime?
+  notes     String?
+  endedBy   String?
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -723,4 +776,158 @@ model TenantWorkflowConfig {
   updatedAt                DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
+}
+
+// ============================================================================
+// Organisasi, cabang, ruang kelas & konfigurasi akademik
+// (digabungkan dari subproyek tenant-management)
+// ============================================================================
+
+model Classroom {
+  id            String   @id @default(cuid())
+  tenantId      String
+  branchId      String
+  code          String
+  name          String
+  type          String?
+  capacity      Int      @default(10)
+  status        String   @default("AVAILABLE") // AVAILABLE, MAINTENANCE, INACTIVE
+  building      String?
+  floor         String?
+  locationLabel String?
+  locationNote  String?
+  facilities    String   @default("[]")
+  metadata      String   @default("{}")
+  statusReason  String?
+  createdBy     String?
+  updatedBy     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant    Tenant              @relation(fields: [tenantId], references: [id])
+  branch    Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  schedules ClassroomSchedule[]
+
+  @@unique([branchId, code])
+  @@index([tenantId, branchId, status])
+}
+
+model ClassroomSchedule {
+  id              String   @id @default(cuid())
+  classroomId     String
+  title           String
+  description     String?
+  startAt         DateTime
+  endAt           DateTime
+  status          String   @default("ACTIVE") // ACTIVE, CANCELLED
+  bookedBy        String?
+  referenceType   String?
+  referenceId     String?
+  recurrenceRule  String?
+  cancelledReason String?
+  createdBy       String?
+  updatedBy       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+
+  @@index([classroomId, startAt, endAt])
+  @@index([classroomId, status])
+}
+
+model AcademicYear {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  status    String   @default("PLANNED") // PLANNED, ACTIVE, ARCHIVED
+  createdBy String?
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant           @relation(fields: [tenantId], references: [id])
+  periods AcademicPeriod[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, status])
+}
+
+model AcademicPeriod {
+  id             String   @id @default(cuid())
+  academicYearId String
+  name           String
+  kind           String   @default("SEMESTER") // SEMESTER, LEARNING_PERIOD
+  startDate      DateTime
+  endDate        DateTime
+  status         String   @default("PLANNED") // PLANNED, ACTIVE, CLOSED
+  createdBy      String?
+  updatedBy      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@unique([academicYearId, name])
+  @@index([academicYearId, startDate, endDate])
+}
+
+model Holiday {
+  id                String   @id @default(cuid())
+  tenantId          String
+  branchId          String?
+  scope             String   @default("ORGANIZATION") // ORGANIZATION, BRANCH
+  name              String
+  startDate         DateTime
+  endDate           DateTime
+  isRecurringYearly Boolean  @default(false)
+  note              String?
+  createdBy         String?
+  updatedBy         String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant Tenant  @relation(fields: [tenantId], references: [id])
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, startDate, endDate])
+  @@index([branchId, startDate, endDate])
+}
+
+model OrganizationPolicy {
+  id          String   @id @default(cuid())
+  tenantId    String
+  key         String
+  value       String
+  version     Int      @default(1)
+  isActive    Boolean  @default(true)
+  effectiveAt DateTime @default(now())
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant  Tenant                     @relation(fields: [tenantId], references: [id])
+  history OrganizationPolicyHistory[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+}
+
+model OrganizationPolicyHistory {
+  id        String   @id @default(cuid())
+  policyId  String
+  tenantId  String
+  key       String
+  oldValue  String?
+  newValue  String?
+  changedBy String
+  reason    String?
+  changedAt DateTime @default(now())
+
+  policy OrganizationPolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  tenant Tenant             @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, key, changedAt])
 }

@@ -36,6 +36,10 @@ Sistem manajemen bimbingan belajar (multi-tenant, single-cabang) berbasis Next.j
 - **Kode & ID Unik Administrator** (`/admin/identifiers`): edit kode unik siswa & prospek dengan unique index `(tenantId, code)`, ID internal tetap read-only.
 - **Scan Kartu RFID** (`/scan`): reader RFID USB mengirim UID kartu sebagai teks + Enter; kehadiran siswa otomatis dicatat pada sesi terdekat hari ini (bisa dibatalkan/diubah lewat Kelas & Sesi). UID kartu per siswa didaftarkan di `/admin/identifiers` (unik per tenant) dan setiap scan tercatat di Audit Log. Demo: kartu `DEMO-CARD-001` untuk akun `student@bimbel.test` setelah `npm run db:seed`.
 - **Mode Kiosk Scan** (`/kiosk`, publik tanpa login): tampilan scan ringkas untuk perangkat di depan cabang; hanya menampilkan nama siswa dan status kehadiran (tanpa kuota, kode, atau tagihan). Untuk deployment multi-cabang buka `/kiosk?tenant=<slug>`; throttle scan per kartu mencegah spam.
+- **Organisasi & Cabang** (`/organization`): profil organisasi (legal, kontak, alamat, branding, jam operasional default), manajemen cabang (status ACTIVE/INACTIVE/CLOSED dengan aturan minimal 1 cabang ACTIVE), dan penugasan staff per cabang.
+- **Ruang Kelas & Jadwal** (`/admin/classrooms`): ruang per cabang (kapasitas, lokasi, status) dan jadwal pemakaian dengan validasi bentrok waktu.
+- **Konfigurasi Akademik** (`/academic`): tahun ajaran + periode, kalender hari libur (organisasi/cabang), dan kebijakan organisasi berversi dengan histori perubahan.
+- Modul organisasi/cabang/ruang kelas/akademik di atas adalah tahap pertama penggabungan subproyek `tenant-management/` ke aplikasi utama (PostgreSQL).
 - **Sensor Grid** di halaman login dan tampilan utama (pola koordinat + indikator aktif, menghormati `prefers-reduced-motion`).
 - Dashboard ringkasan dan audit log untuk aksi kritis.
 - Server Actions dengan validasi role + `revalidatePath`.

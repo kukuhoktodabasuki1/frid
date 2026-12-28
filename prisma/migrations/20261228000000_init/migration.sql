@@ -40,6 +40,26 @@ CREATE TABLE "Tenant" (
     "autoBillingEnabled" BOOLEAN NOT NULL DEFAULT true,
     "billingDueDay" INTEGER NOT NULL DEFAULT 10,
     "billingBankInfo" TEXT,
+    "legalName" TEXT,
+    "logoUrl" TEXT,
+    "email" TEXT,
+    "phone" TEXT,
+    "whatsapp" TEXT,
+    "website" TEXT,
+    "contactPerson" TEXT,
+    "addressLine" TEXT,
+    "city" TEXT,
+    "province" TEXT,
+    "postalCode" TEXT,
+    "country" TEXT DEFAULT 'ID',
+    "latitude" DOUBLE PRECISION,
+    "longitude" DOUBLE PRECISION,
+    "registrationNumber" TEXT,
+    "businessType" TEXT,
+    "description" TEXT,
+    "defaultOperatingHours" TEXT NOT NULL DEFAULT '[]',
+    "branding" TEXT NOT NULL DEFAULT '{}',
+    "settings" TEXT NOT NULL DEFAULT '{}',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -53,6 +73,25 @@ CREATE TABLE "Branch" (
     "name" TEXT NOT NULL,
     "code" TEXT,
     "isDefault" BOOLEAN NOT NULL DEFAULT false,
+    "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+    "isMain" BOOLEAN NOT NULL DEFAULT false,
+    "timezone" TEXT NOT NULL DEFAULT 'Asia/Jakarta',
+    "email" TEXT,
+    "phone" TEXT,
+    "contactPerson" TEXT,
+    "addressLine" TEXT,
+    "city" TEXT,
+    "province" TEXT,
+    "postalCode" TEXT,
+    "country" TEXT DEFAULT 'ID',
+    "latitude" DOUBLE PRECISION,
+    "longitude" DOUBLE PRECISION,
+    "operatingHours" TEXT NOT NULL DEFAULT '[]',
+    "metadata" TEXT NOT NULL DEFAULT '{}',
+    "statusReason" TEXT,
+    "closedAt" TIMESTAMP(3),
+    "createdBy" TEXT,
+    "updatedBy" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Branch_pkey" PRIMARY KEY ("id")
@@ -122,6 +161,12 @@ CREATE TABLE "UserBranchAssignment" (
     "tenantId" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "branchId" TEXT NOT NULL,
+    "role" TEXT NOT NULL DEFAULT 'STAFF',
+    "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+    "startDate" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "endDate" TIMESTAMP(3),
+    "notes" TEXT,
+    "endedBy" TEXT,
 
     CONSTRAINT "UserBranchAssignment_pkey" PRIMARY KEY ("id")
 );
@@ -535,6 +580,136 @@ CREATE TABLE "TenantWorkflowConfig" (
     CONSTRAINT "TenantWorkflowConfig_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "Classroom" (
+    "id" TEXT NOT NULL,
+    "tenantId" TEXT NOT NULL,
+    "branchId" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "type" TEXT,
+    "capacity" INTEGER NOT NULL DEFAULT 10,
+    "status" TEXT NOT NULL DEFAULT 'AVAILABLE',
+    "building" TEXT,
+    "floor" TEXT,
+    "locationLabel" TEXT,
+    "locationNote" TEXT,
+    "facilities" TEXT NOT NULL DEFAULT '[]',
+    "metadata" TEXT NOT NULL DEFAULT '{}',
+    "statusReason" TEXT,
+    "createdBy" TEXT,
+    "updatedBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Classroom_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "ClassroomSchedule" (
+    "id" TEXT NOT NULL,
+    "classroomId" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "startAt" TIMESTAMP(3) NOT NULL,
+    "endAt" TIMESTAMP(3) NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+    "bookedBy" TEXT,
+    "referenceType" TEXT,
+    "referenceId" TEXT,
+    "recurrenceRule" TEXT,
+    "cancelledReason" TEXT,
+    "createdBy" TEXT,
+    "updatedBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "ClassroomSchedule_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "AcademicYear" (
+    "id" TEXT NOT NULL,
+    "tenantId" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "startDate" TIMESTAMP(3) NOT NULL,
+    "endDate" TIMESTAMP(3) NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'PLANNED',
+    "createdBy" TEXT,
+    "updatedBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "AcademicYear_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "AcademicPeriod" (
+    "id" TEXT NOT NULL,
+    "academicYearId" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "kind" TEXT NOT NULL DEFAULT 'SEMESTER',
+    "startDate" TIMESTAMP(3) NOT NULL,
+    "endDate" TIMESTAMP(3) NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'PLANNED',
+    "createdBy" TEXT,
+    "updatedBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "AcademicPeriod_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Holiday" (
+    "id" TEXT NOT NULL,
+    "tenantId" TEXT NOT NULL,
+    "branchId" TEXT,
+    "scope" TEXT NOT NULL DEFAULT 'ORGANIZATION',
+    "name" TEXT NOT NULL,
+    "startDate" TIMESTAMP(3) NOT NULL,
+    "endDate" TIMESTAMP(3) NOT NULL,
+    "isRecurringYearly" BOOLEAN NOT NULL DEFAULT false,
+    "note" TEXT,
+    "createdBy" TEXT,
+    "updatedBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Holiday_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "OrganizationPolicy" (
+    "id" TEXT NOT NULL,
+    "tenantId" TEXT NOT NULL,
+    "key" TEXT NOT NULL,
+    "value" TEXT NOT NULL,
+    "version" INTEGER NOT NULL DEFAULT 1,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "effectiveAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "OrganizationPolicy_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "OrganizationPolicyHistory" (
+    "id" TEXT NOT NULL,
+    "policyId" TEXT NOT NULL,
+    "tenantId" TEXT NOT NULL,
+    "key" TEXT NOT NULL,
+    "oldValue" TEXT,
+    "newValue" TEXT,
+    "changedBy" TEXT NOT NULL,
+    "reason" TEXT,
+    "changedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "OrganizationPolicyHistory_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "PlatformUser_email_key" ON "PlatformUser"("email");
 
@@ -735,6 +910,45 @@ CREATE INDEX "AdmissionEvent_tenantId_leadId_createdAt_idx" ON "AdmissionEvent"(
 
 -- CreateIndex
 CREATE UNIQUE INDEX "TenantWorkflowConfig_tenantId_key" ON "TenantWorkflowConfig"("tenantId");
+
+-- CreateIndex
+CREATE INDEX "Classroom_tenantId_branchId_status_idx" ON "Classroom"("tenantId", "branchId", "status");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Classroom_branchId_code_key" ON "Classroom"("branchId", "code");
+
+-- CreateIndex
+CREATE INDEX "ClassroomSchedule_classroomId_startAt_endAt_idx" ON "ClassroomSchedule"("classroomId", "startAt", "endAt");
+
+-- CreateIndex
+CREATE INDEX "ClassroomSchedule_classroomId_status_idx" ON "ClassroomSchedule"("classroomId", "status");
+
+-- CreateIndex
+CREATE INDEX "AcademicYear_tenantId_status_idx" ON "AcademicYear"("tenantId", "status");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "AcademicYear_tenantId_name_key" ON "AcademicYear"("tenantId", "name");
+
+-- CreateIndex
+CREATE INDEX "AcademicPeriod_academicYearId_startDate_endDate_idx" ON "AcademicPeriod"("academicYearId", "startDate", "endDate");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "AcademicPeriod_academicYearId_name_key" ON "AcademicPeriod"("academicYearId", "name");
+
+-- CreateIndex
+CREATE INDEX "Holiday_tenantId_startDate_endDate_idx" ON "Holiday"("tenantId", "startDate", "endDate");
+
+-- CreateIndex
+CREATE INDEX "Holiday_branchId_startDate_endDate_idx" ON "Holiday"("branchId", "startDate", "endDate");
+
+-- CreateIndex
+CREATE INDEX "OrganizationPolicy_tenantId_idx" ON "OrganizationPolicy"("tenantId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "OrganizationPolicy_tenantId_key_key" ON "OrganizationPolicy"("tenantId", "key");
+
+-- CreateIndex
+CREATE INDEX "OrganizationPolicyHistory_tenantId_key_changedAt_idx" ON "OrganizationPolicyHistory"("tenantId", "key", "changedAt");
 
 -- AddForeignKey
 ALTER TABLE "PlatformUserRole" ADD CONSTRAINT "PlatformUserRole_platformUserId_fkey" FOREIGN KEY ("platformUserId") REFERENCES "PlatformUser"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -979,3 +1193,32 @@ ALTER TABLE "AdmissionEvent" ADD CONSTRAINT "AdmissionEvent_actorId_fkey" FOREIG
 -- AddForeignKey
 ALTER TABLE "TenantWorkflowConfig" ADD CONSTRAINT "TenantWorkflowConfig_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
+-- AddForeignKey
+ALTER TABLE "Classroom" ADD CONSTRAINT "Classroom_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Classroom" ADD CONSTRAINT "Classroom_branchId_fkey" FOREIGN KEY ("branchId") REFERENCES "Branch"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ClassroomSchedule" ADD CONSTRAINT "ClassroomSchedule_classroomId_fkey" FOREIGN KEY ("classroomId") REFERENCES "Classroom"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AcademicYear" ADD CONSTRAINT "AcademicYear_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AcademicPeriod" ADD CONSTRAINT "AcademicPeriod_academicYearId_fkey" FOREIGN KEY ("academicYearId") REFERENCES "AcademicYear"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Holiday" ADD CONSTRAINT "Holiday_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Holiday" ADD CONSTRAINT "Holiday_branchId_fkey" FOREIGN KEY ("branchId") REFERENCES "Branch"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "OrganizationPolicy" ADD CONSTRAINT "OrganizationPolicy_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "OrganizationPolicyHistory" ADD CONSTRAINT "OrganizationPolicyHistory_policyId_fkey" FOREIGN KEY ("policyId") REFERENCES "OrganizationPolicy"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "OrganizationPolicyHistory" ADD CONSTRAINT "OrganizationPolicyHistory_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
