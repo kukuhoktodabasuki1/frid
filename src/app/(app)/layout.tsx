@@ -56,11 +56,32 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="sensor-grid min-h-screen text-slate-900 md:flex">
       <aside className="w-full border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur-sm md:w-64 md:shrink-0 md:border-b-0 md:border-r md:py-6">
-        <div>
-          <p className="text-lg font-bold">Bimbel Tab</p>
-          <p className="text-xs text-slate-500">MVP v0</p>
+        <div className="flex items-center justify-between gap-3 md:block">
+          <div>
+            <p className="text-lg font-bold">Bimbel Tab</p>
+            <p className="text-xs text-slate-500">MVP v0</p>
+          </div>
+          <details className="relative md:hidden">
+            <summary className="cursor-pointer list-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              Menu
+            </summary>
+            <div className="absolute right-0 z-30 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+              <nav className="flex max-h-[65vh] flex-col overflow-y-auto">
+                {visibleNav.map(([href, label]) => (
+                  <Link key={href} href={href} className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">{label}</Link>
+                ))}
+              </nav>
+              <div className="mt-2 border-t border-slate-100 px-2 pt-2 text-xs text-slate-500">
+                <p className="font-medium text-slate-700">{session.name}</p>
+                <p className="truncate">{session.email}</p>
+              </div>
+              <form action={logoutAction} className="p-2">
+                <button className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">Keluar</button>
+              </form>
+            </div>
+          </details>
         </div>
-        <nav className="mt-5 flex flex-wrap gap-2 md:mt-8 md:flex-col md:items-stretch">
+        <nav className="mt-5 hidden flex-col gap-1 md:mt-8 md:flex">
           {visibleNav.map(([href, label]) => (
             <Link key={href} href={href} className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">{label}</Link>
           ))}
@@ -75,7 +96,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <button className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">Keluar</button>
         </form>
       </aside>
-      <main className="min-w-0 flex-1 p-5 md:p-8">{children}</main>
+      <main className="min-w-0 flex-1 p-4 md:p-8">{children}</main>
     </div>
   );
 }

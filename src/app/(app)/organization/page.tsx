@@ -98,7 +98,7 @@ export default async function OrganizationPage({
       {ok && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{ok}</p>}
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-xs text-slate-500">Cabang</p><p className="mt-2 text-2xl font-bold">{branches.length}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-xs text-slate-500">Pengguna</p><p className="mt-2 text-2xl font-bold">{usersCount}</p></div>
         <div className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-xs text-slate-500">Siswa</p><p className="mt-2 text-2xl font-bold">{studentsCount}</p></div>

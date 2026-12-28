@@ -154,15 +154,15 @@ export function ScanStation({
       </div>
 
       <div className={fill ? "flex flex-1 flex-col items-center justify-center py-8" : "mt-6 flex flex-col items-center"}>
-        <div className={`relative flex items-center justify-center ${big ? "h-44 w-44" : kiosk ? "h-36 w-36" : "h-28 w-28"}`}>
+        <div className={`relative flex items-center justify-center ${big ? "h-36 w-36 sm:h-44 sm:w-44" : kiosk ? "h-36 w-36" : "h-28 w-28"}`}>
           <span className="scan-pulse absolute inset-0 rounded-full bg-teal-500/15" />
           <span className="scan-pulse absolute inset-4 rounded-full bg-teal-500/20 [animation-delay:0.7s]" />
           <div
             className={`relative flex items-center justify-center rounded-full bg-teal-700 text-white shadow-lg shadow-teal-700/25 ${
-              big ? "h-28 w-28" : kiosk ? "h-20 w-20" : "h-16 w-16"
+              big ? "h-20 w-20 sm:h-28 sm:w-28" : kiosk ? "h-20 w-20" : "h-16 w-16"
             }`}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={big ? "h-14 w-14" : kiosk ? "h-10 w-10" : "h-8 w-8"} aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={big ? "h-10 w-10 sm:h-14 sm:w-14" : kiosk ? "h-10 w-10" : "h-8 w-8"} aria-hidden="true">
               <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" strokeLinecap="round" />
               <path d="M7 12h10M12 7v10" strokeLinecap="round" className="opacity-70" />
             </svg>
@@ -188,7 +188,7 @@ export function ScanStation({
             }}
             className={`w-full rounded-xl border-2 border-dashed border-teal-300 bg-teal-50/50 px-4 text-center font-mono uppercase tracking-[0.18em] text-slate-900 placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none ${
               big
-                ? "py-6 text-2xl placeholder:text-xl"
+                ? "py-5 text-xl placeholder:text-lg sm:py-6 sm:text-2xl sm:placeholder:text-xl"
                 : kiosk
                   ? "py-5 text-xl placeholder:text-lg"
                   : "py-4 text-lg placeholder:text-base"

@@ -73,25 +73,25 @@ export default async function AdminIdentifiersPage({
                   <td className="p-3 font-medium">{student.name}</td>
                   <td className="p-3 font-mono text-[11px] text-slate-500">{student.id}</td>
                   <td className="p-3">
-                    <form action={updateStudentCode} className="flex gap-2">
+                    <form action={updateStudentCode} className="flex flex-wrap gap-2">
                       <input type="hidden" name="id" value={student.id} />
                       <input
                         name="code"
                         defaultValue={student.code || ""}
                         placeholder="mis. SIS-2026-001"
-                        className="w-40 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs uppercase"
+                        className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs uppercase sm:w-40"
                       />
                       <button className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs text-white hover:bg-slate-800">Simpan</button>
                     </form>
                   </td>
                   <td className="p-3">
-                    <form action={updateStudentRfid} className="flex gap-2">
+                    <form action={updateStudentRfid} className="flex flex-wrap gap-2">
                       <input type="hidden" name="id" value={student.id} />
                       <input
                         name="rfidUid"
                         defaultValue={student.rfidUid || ""}
                         placeholder="mis. 04A1B2C3D4"
-                        className="w-36 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs uppercase"
+                        className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs uppercase sm:w-36"
                       />
                       <button className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs text-white hover:bg-teal-800">Simpan</button>
                     </form>

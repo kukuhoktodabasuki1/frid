@@ -114,7 +114,7 @@ export default async function StudentsPage() {
                 </td>
                 {canUpdate && (
                   <td className="p-3">
-                    <form action={updateStudentStatus} className="flex gap-2">
+                    <form action={updateStudentStatus} className="flex flex-wrap gap-2">
                       <input type="hidden" name="id" value={student.id} />
                       <select name="status" defaultValue={student.status} className="rounded border border-slate-300 px-2 py-1 text-xs">
                         <option value="active">active</option><option value="inactive">inactive</option><option value="graduated">graduated</option>
