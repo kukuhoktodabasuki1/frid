@@ -1,6 +1,6 @@
 # Bimbel Tab — MVP v0
 
-Sistem manajemen bimbingan belajar (multi-tenant, single-cabang) berbasis Next.js 16 + Prisma + SQLite untuk tahap pilot.
+Sistem manajemen bimbingan belajar (multi-tenant, single-cabang) berbasis Next.js 16 + Prisma + PostgreSQL.
 
 ## Fitur yang sudah diterapkan (vertical slice MVP)
 
@@ -101,5 +101,5 @@ Folder `tenant-management/` disalin dari proyek `bimbel oneclik` sebagai layanan
 ## Catatan keamanan MVP
 
 - Ganti `AUTH_SECRET` di `.env` untuk lingkungan non-development.
-- `DATABASE_URL` saat ini memakai SQLite (`prisma/dev.db`) agar mudah dijalankan lokal. Untuk produksi, migrasikan ke PostgreSQL dan aktifkan RLS/tenant scope tambahan.
+- `DATABASE_URL` wajib menunjuk ke PostgreSQL. Data lama dari SQLite dapat disalin sekali dengan `scripts/import-sqlite.mjs` (dipakai otomatis di Railway saat `IMPORT_SQLITE_ON_BOOT=1` dan database masih kosong). Untuk produksi, aktifkan RLS/tenant scope tambahan.
 - Semua aksi finansial dan kuota berjalan di transaksi Prisma; jangan menambahkan jalur update langsung tanpa audit/idempotency.

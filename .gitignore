@@ -44,6 +44,7 @@ next-env.d.ts
 .env*
 *.db
 *.db-journal
+*.sqlite-backup
 !prisma/dev.db
 
 # standalone subproject
