@@ -50,3 +50,6 @@ next-env.d.ts
 # standalone subproject
 /tenant-management/node_modules
 /tenant-management/dist
+
+# temp files
+.tmp-*

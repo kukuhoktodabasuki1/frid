@@ -71,6 +71,12 @@ model Tenant {
   defaultOperatingHours String @default("[]")
   branding           String   @default("{}")
   settings           String   @default("{}")
+  activatedAt        DateTime?
+  suspendedAt        DateTime?
+  deactivatedAt      DateTime?
+  suspensionReason   String?
+  deactivationReason String?
+  dataHandlingPolicy String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -101,6 +107,9 @@ model Tenant {
   policies        OrganizationPolicy[]
   policyHistory   OrganizationPolicyHistory[]
   classrooms      Classroom[]
+  statusHistory   TenantStatusHistory[]
+  configs         TenantConfig[]
+  configHistory   TenantConfigHistory[]
 
   @@index([status])
 }
@@ -930,4 +939,77 @@ model OrganizationPolicyHistory {
   tenant Tenant             @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId, key, changedAt])
+}
+
+// ============================================================================
+// Tenant profile/status, konfigurasi & idempotency
+// (digabungkan dari subproyek tenant-management)
+// ============================================================================
+
+model TenantStatusHistory {
+  id         String   @id @default(cuid())
+  tenantId   String
+  fromStatus String?
+  toStatus   String
+  reason     String?
+  category   String?
+  reference  String?
+  actorId    String?
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
+}
+
+model TenantConfig {
+  id          String   @id @default(cuid())
+  tenantId    String
+  key         String
+  value       String
+  isSecret    Boolean  @default(false)
+  source      String   @default("OVERRIDE")
+  version     Int      @default(1)
+  updatedBy   String?
+  effectiveAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+}
+
+model TenantConfigHistory {
+  id             String   @id @default(cuid())
+  tenantId       String
+  key            String
+  oldValueMasked String?
+  newValueMasked String?
+  changedBy      String
+  reason         String?
+  changedAt      DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, key, changedAt])
+}
+
+model IdempotencyKey {
+  id           String   @id @default(cuid())
+  key          String
+  route        String
+  actorId      String   @default("")
+  tenantId     String?
+  requestHash  String
+  status       String   @default("PROCESSING")
+  responseCode Int?
+  responseBody String?
+  errorBody    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  expiresAt    DateTime
+
+  @@unique([key, route, actorId])
+  @@index([expiresAt])
 }
