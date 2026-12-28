@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { isValidRfidUid, normalizeRfidUid, recordRfidAttendance } from "@/lib/rfid";
+import { recordPresence } from "@/lib/presence";
 import type { ScanReason, ScanState } from "@/lib/scanTypes";
 
 // Throttle sederhana per proses untuk mencegah spam scan kartu di kiosk publik.
@@ -45,9 +46,21 @@ export async function kioskScanRfidCard(_prev: ScanState, formData: FormData): P
     return fail("unknown_card", "Kartu belum terdaftar. Silakan hubungi admin.");
   }
 
+  const presence = await recordPresence({
+    tenantId: tenant.id,
+    studentId: student.id,
+    studentName: student.name,
+    source: "kiosk",
+    uid,
+  });
+
   const outcome = await recordRfidAttendance(student, { actorId: null, source: "kiosk" });
   const base: ScanState = {
     studentName: student.name,
+    presenceDirection: presence.direction,
+    presenceAt: presence.scannedAt.toISOString(),
+    presenceTooSoon: presence.tooSoon,
+    presenceNotified: presence.notified,
     at: new Date().toISOString(),
   };
 

@@ -20,5 +20,9 @@ export type ScanState = {
   sessionLabel?: string;
   sessionStartsAt?: string;
   sessionEndsAt?: string;
+  presenceDirection?: "IN" | "OUT";
+  presenceAt?: string;
+  presenceTooSoon?: boolean;
+  presenceNotified?: number;
   at?: string;
 };

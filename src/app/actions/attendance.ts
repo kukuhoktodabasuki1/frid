@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/guards";
 import { canAccessStudent } from "@/lib/access";
 import { PERMISSIONS } from "@/lib/permissions";
 import { isValidRfidUid, normalizeRfidUid, recordRfidAttendance } from "@/lib/rfid";
+import { recordPresence } from "@/lib/presence";
 import type { ScanReason, ScanState } from "@/lib/scanTypes";
 
 function fail(reason: ScanReason, uid: string, message: string): ScanState {
@@ -33,9 +34,23 @@ export async function scanRfidCard(_prev: ScanState, formData: FormData): Promis
     return fail("no_access", uid, "Siswa pemilik kartu tidak dapat diakses oleh akun ini.");
   }
 
+  const presence = await recordPresence({
+    tenantId: context.tenantId,
+    studentId: student.id,
+    studentName: student.name,
+    source: "staff",
+    uid,
+  });
+  const presenceFields: ScanState = {
+    presenceDirection: presence.direction,
+    presenceAt: presence.scannedAt.toISOString(),
+    presenceTooSoon: presence.tooSoon,
+    presenceNotified: presence.notified,
+  };
+
   const outcome = await recordRfidAttendance(student, { actorId: context.userId, source: "staff" });
   if (outcome.reason === "no_session") {
-    return fail("no_session", uid, `Tidak ada sesi untuk ${student.name} hari ini.`);
+    return { ...fail("no_session", uid, `Tidak ada sesi untuk ${student.name} hari ini.`), ...presenceFields };
   }
 
   const quota = await prisma.studentPackage.aggregate({
@@ -50,6 +65,7 @@ export async function scanRfidCard(_prev: ScanState, formData: FormData): Promis
     sessionLabel: outcome.sessionLabel,
     sessionStartsAt: outcome.sessionStartsAt?.toISOString(),
     sessionEndsAt: outcome.sessionEndsAt?.toISOString(),
+    ...presenceFields,
     at: new Date().toISOString(),
   };
 

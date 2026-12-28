@@ -45,6 +45,7 @@ Sistem manajemen bimbingan belajar (multi-tenant, single-cabang) berbasis Next.j
 - **Program & Kurikulum** (`/programs`): katalog program (status, jenjang, kurikulum, periode akademik), course per program, dan versi kurikulum.
 - **Detail Siswa** (`/students/[id]`): profil lengkap siswa, data wali/orang tua, catatan, dokumen, paket, dan riwayat status.
 - **Notifikasi WhatsApp** (`/notifications`): kirim WA ke wali lewat WhatsApp Cloud API (Meta), pengingat tagihan otomatis ke semua wali aktif siswa, outbox dengan status/error dan kirim ulang. Butuh `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` (opsional template untuk pesan di luar jendela 24 jam).
+- **Notifikasi masuk/pulang:** setiap scan kartu mencatat kehadiran **Masuk** atau **Pulang** (bergantian, dengan jeda minimal agar tidak dobel) dan otomatis mengirim WhatsApp ke wali aktif yang punya nomor. Riwayat masuk/pulang tampil di detail siswa.
 - Modul organisasi/cabang/ruang kelas/akademik di atas adalah tahap pertama penggabungan subproyek `tenant-management/` ke aplikasi utama (PostgreSQL).
 - **Sensor Grid** di halaman login dan tampilan utama (pola koordinat + indikator aktif, menghormati `prefers-reduced-motion`).
 - Dashboard ringkasan dan audit log untuk aksi kritis.

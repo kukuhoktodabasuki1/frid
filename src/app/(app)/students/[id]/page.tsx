@@ -51,6 +51,7 @@ export default async function StudentDetailPage({
       notes: { orderBy: { createdAt: "desc" } },
       documents: { orderBy: { createdAt: "desc" } },
       statusHistory: { orderBy: { createdAt: "desc" } },
+      presenceLogs: { orderBy: { scannedAt: "desc" }, take: 10 },
       invoices: { orderBy: { createdAt: "desc" }, take: 5 },
     },
   });
@@ -283,6 +284,22 @@ export default async function StudentDetailPage({
                 {history.changedBy ? ` · ${actorName.get(history.changedBy) ?? "user"}` : ""}
                 {history.reason ? ` · ${history.reason}` : ""}
               </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 className="font-semibold">Kehadiran masuk/pulang (10 terakhir)</h2>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {student.presenceLogs.length === 0 && <li className="text-xs text-slate-500">Belum ada catatan masuk/pulang.</li>}
+          {student.presenceLogs.map((log) => (
+            <li key={log.id} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${log.direction === "IN" ? "bg-emerald-100 text-emerald-700" : "bg-indigo-100 text-indigo-700"}`}>
+                {log.direction === "IN" ? "Masuk" : "Pulang"}
+              </span>
+              <span>{fmtDateTime(log.scannedAt)}</span>
+              <span className="text-slate-400">{log.source}</span>
             </li>
           ))}
         </ul>

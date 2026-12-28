@@ -116,6 +116,7 @@ model Tenant {
   programs        Program[]
   curricula       Curriculum[]
   whatsAppMessages WhatsAppMessage[]
+  presenceLogs    StudentPresenceLog[]
 
   @@index([status])
 }
@@ -325,6 +326,7 @@ model Student {
   notes           StudentNote[]
   documents       StudentDocument[]
   statusHistory   StudentStatusHistory[]
+  presenceLogs    StudentPresenceLog[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, rfidUid])
@@ -1355,4 +1357,22 @@ model WhatsAppMessage {
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId, status, createdAt])
+}
+
+model StudentPresenceLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  studentId String
+  direction String   // IN, OUT
+  scannedAt DateTime @default(now())
+  source    String   @default("kiosk") // kiosk, staff
+  sessionId String?
+  uid       String?
+  createdAt DateTime @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId, scannedAt])
+  @@index([tenantId, scannedAt])
 }

@@ -237,6 +237,19 @@ export function ScanStation({
                   </p>
                 )}
                 <p className={`mt-1 opacity-80 ${kiosk ? "text-base" : "text-sm"}`}>{state.message}</p>
+                {state.presenceDirection && (
+                  <div
+                    className={`mt-2 inline-flex flex-wrap items-center gap-2 rounded-full px-3 py-1 font-semibold ${
+                      state.presenceDirection === "IN" ? "bg-teal-100 text-teal-800" : "bg-indigo-100 text-indigo-800"
+                    } ${kiosk ? "text-sm" : "text-xs"}`}
+                  >
+                    <span>{state.presenceDirection === "IN" ? "Masuk" : "Pulang"}</span>
+                    <span className="font-mono">{fmtTime(state.presenceAt)} WIB</span>
+                    {state.presenceTooSoon && (
+                      <span className="font-normal opacity-70">· terlalu cepat, belum dicatat ulang</span>
+                    )}
+                  </div>
+                )}
                 {!kiosk && (
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs opacity-70">
                     {typeof state.quota === "number" && <span>Sisa kuota: {state.quota} sesi</span>}
