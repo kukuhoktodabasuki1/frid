@@ -350,6 +350,54 @@ async function main() {
     },
   });
 
+  // Katalog plan langganan (dipakai halaman /subscription).
+  const subscriptionPlans = [
+    {
+      code: "basic-monthly",
+      name: "Basic",
+      tier: "basic",
+      billingCycle: "MONTHLY",
+      limits: { students: 50, branches: 1, storage_mb: 500 },
+      features: { portal: true },
+    },
+    {
+      code: "pro-monthly",
+      name: "Pro",
+      tier: "pro",
+      billingCycle: "MONTHLY",
+      limits: { students: 250, branches: 3, storage_mb: 2048 },
+      features: { portal: true, rfid: true },
+    },
+    {
+      code: "enterprise-monthly",
+      name: "Enterprise",
+      tier: "enterprise",
+      billingCycle: "MONTHLY",
+      limits: { students: 2000, branches: 10, storage_mb: 10240 },
+      features: { portal: true, rfid: true, priority_support: true },
+    },
+  ];
+  for (const plan of subscriptionPlans) {
+    await prisma.subscriptionPlan.upsert({
+      where: { code: plan.code },
+      update: {
+        name: plan.name,
+        tier: plan.tier,
+        billingCycle: plan.billingCycle,
+        limits: JSON.stringify(plan.limits),
+        features: JSON.stringify(plan.features),
+      },
+      create: {
+        code: plan.code,
+        name: plan.name,
+        tier: plan.tier,
+        billingCycle: plan.billingCycle,
+        limits: JSON.stringify(plan.limits),
+        features: JSON.stringify(plan.features),
+      },
+    });
+  }
+
   console.log("Seeded RBAC:", {
     tenant: tenant.slug,
     branch: branch.name,

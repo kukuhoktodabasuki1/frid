@@ -29,6 +29,7 @@ const nav: Array<[string, string, PermissionKey, boolean?]> = [
   ["/invoices", "Invoice", PERMISSIONS.TENANT_INVOICE_READ],
   ["/payments", "Pembayaran", PERMISSIONS.TENANT_PAYMENT_READ],
   ["/billing-monthly", "Tagihan Bulanan", PERMISSIONS.TENANT_INVOICE_READ, true],
+  ["/subscription", "Langganan & Usage", PERMISSIONS.TENANT_SETTINGS_READ, true],
   ["/organization", "Organisasi", PERMISSIONS.TENANT_ORGANIZATION_READ, true],
   ["/admin/tenant", "Tenant & Config", PERMISSIONS.TENANT_SETTINGS_READ, true],
   ["/admin/workflows", "Konfigurasi Workflow", PERMISSIONS.TENANT_SETTINGS_UPDATE, true],

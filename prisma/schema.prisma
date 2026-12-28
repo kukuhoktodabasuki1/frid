@@ -110,6 +110,9 @@ model Tenant {
   statusHistory   TenantStatusHistory[]
   configs         TenantConfig[]
   configHistory   TenantConfigHistory[]
+  subscription    TenantSubscription?
+  usageMetrics    TenantUsageMetric[]
+  usageAlerts     TenantUsageAlert[]
 
   @@index([status])
 }
@@ -1012,4 +1015,78 @@ model IdempotencyKey {
 
   @@unique([key, route, actorId])
   @@index([expiresAt])
+}
+
+// ============================================================================
+// Langganan & usage
+// (digabungkan dari subproyek tenant-management)
+// ============================================================================
+
+model SubscriptionPlan {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  name         String
+  tier         String   @default("basic")
+  billingCycle String   @default("MONTHLY") // MONTHLY, YEARLY
+  limits       String   @default("{}") // JSON: { "students": 50, ... }
+  features     String   @default("{}") // JSON
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  subscriptions        TenantSubscription[] @relation("CurrentPlan")
+  pendingSubscriptions TenantSubscription[] @relation("PendingPlan")
+}
+
+model TenantSubscription {
+  id                String   @id @default(cuid())
+  tenantId          String   @unique
+  planId            String
+  status            String   @default("TRIAL") // TRIAL, ACTIVE, PAST_DUE, CANCELED, EXPIRED
+  billingCycle      String   @default("MONTHLY")
+  periodStart       DateTime
+  periodEnd         DateTime
+  cancelAtPeriodEnd Boolean  @default(false)
+  effectiveLimits   String   @default("{}")
+  pendingPlanId     String?
+  pendingChangeAt   DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant      Tenant            @relation(fields: [tenantId], references: [id])
+  plan        SubscriptionPlan  @relation("CurrentPlan", fields: [planId], references: [id])
+  pendingPlan SubscriptionPlan? @relation("PendingPlan", fields: [pendingPlanId], references: [id], onDelete: SetNull)
+}
+
+model TenantUsageMetric {
+  id          String   @id @default(cuid())
+  tenantId    String
+  metricKey   String
+  periodStart DateTime
+  periodEnd   DateTime
+  usedValue   Float
+  limitValue  Float?
+  source      String   @default("AGGREGATED") // REALTIME, AGGREGATED
+  recordedAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, metricKey, periodStart, periodEnd, source], name: "usage_ingest_idempotency")
+  @@index([tenantId, metricKey, periodStart])
+}
+
+model TenantUsageAlert {
+  id               String    @id @default(cuid())
+  tenantId         String
+  metricKey        String
+  thresholdPercent Int
+  periodStart      DateTime
+  periodEnd        DateTime
+  triggeredAt      DateTime
+  notifiedAt       DateTime?
+  status           String    @default("OPEN") // OPEN, ACKNOWLEDGED, CLOSED
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, metricKey, thresholdPercent, periodStart, periodEnd], name: "usage_alert_dedupe")
+  @@index([tenantId, status])
 }

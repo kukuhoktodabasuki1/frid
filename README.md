@@ -40,6 +40,7 @@ Sistem manajemen bimbingan belajar (multi-tenant, single-cabang) berbasis Next.j
 - **Ruang Kelas & Jadwal** (`/admin/classrooms`): ruang per cabang (kapasitas, lokasi, status) dan jadwal pemakaian dengan validasi bentrok waktu.
 - **Konfigurasi Akademik** (`/academic`): tahun ajaran + periode, kalender hari libur (organisasi/cabang), dan kebijakan organisasi berversi dengan histori perubahan.
 - **Tenant & Config** (`/admin/tenant`): status tenant (ACTIVE/SUSPENDED/DEACTIVATED) dengan histori transisi, konfigurasi key-value berversi (nilai rahasia dienkripsi AES-256-GCM via `CONFIG_ENCRYPTION_KEY_BASE64`), histori perubahan, serta proteksi idempotency untuk aksi ganda.
+- **Langganan & Usage** (`/subscription`): katalog plan (Basic/Pro/Enterprise dari seed), langganan tenant (berlaku sekarang atau dijadwalkan akhir periode), guard perubahan plan terhadap limit pemakaian, pembatalan/perpanjangan, pencatatan metrik pemakaian, alert otomatis 80%/100%, dan riwayat pemakaian.
 - Modul organisasi/cabang/ruang kelas/akademik di atas adalah tahap pertama penggabungan subproyek `tenant-management/` ke aplikasi utama (PostgreSQL).
 - **Sensor Grid** di halaman login dan tampilan utama (pola koordinat + indikator aktif, menghormati `prefers-reduced-motion`).
 - Dashboard ringkasan dan audit log untuk aksi kritis.
