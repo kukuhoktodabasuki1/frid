@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { prisma } from "@/lib/db";
 import { kioskScanRfidCard } from "@/app/actions/publicAttendance";
 import { ScanStation } from "@/components/ScanStation";
@@ -10,6 +11,7 @@ export default async function KioskPage({
 }: {
   searchParams: Promise<{ tenant?: string }>;
 }) {
+  await io();
   const { tenant: tenantParam } = await searchParams;
   const slug = String(tenantParam || "").trim().toLowerCase();
   const tenants = await prisma.tenant.findMany({
