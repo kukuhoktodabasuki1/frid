@@ -6,9 +6,12 @@ import {
   assignUserBranch,
   assignUserRole,
   createTenantUser,
+  deleteTenantUser,
   linkParentToStudent,
+  setUserStatus,
   updateUserPassword,
 } from "@/app/actions/access";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 
 export const instant = false;
 
@@ -97,6 +100,7 @@ export default async function AccessPage({
                 <td className="p-3">
                   <div className="font-medium">{user.name}</div>
                   <div className="text-xs text-slate-500">{user.email}</div>
+                  {user.status !== "active" && <div className="text-xs font-medium text-red-600">nonaktif</div>}
                   {user.studentProfile && <div className="text-xs text-emerald-700">Student profile</div>}
                   {user.guardianProfile && <div className="text-xs text-indigo-700">Guardian profile</div>}
                 </td>
@@ -125,6 +129,20 @@ export default async function AccessPage({
                       <input type="hidden" name="userId" value={user.id} />
                       <input name="password" type="password" required minLength={6} placeholder="Password baru" className="w-28 rounded border border-slate-300 px-2 py-1 text-xs" />
                       <button className="text-xs underline">Reset password</button>
+                    </form>
+                    <form action={setUserStatus} className="flex gap-1">
+                      <input type="hidden" name="userId" value={user.id} />
+                      <input type="hidden" name="status" value={user.status === "active" ? "inactive" : "active"} />
+                      <button className="text-xs underline">{user.status === "active" ? "Nonaktifkan" : "Aktifkan"}</button>
+                    </form>
+                    <form action={deleteTenantUser}>
+                      <input type="hidden" name="userId" value={user.id} />
+                      <ConfirmSubmitButton
+                        message={`Hapus permanen user ${user.name}? Tindakan ini tidak bisa dibatalkan.`}
+                        className="text-xs text-red-600 underline"
+                      >
+                        Hapus
+                      </ConfirmSubmitButton>
                     </form>
                   </div>
                 </td>

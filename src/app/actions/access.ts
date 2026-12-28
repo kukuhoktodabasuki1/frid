@@ -238,6 +238,81 @@ export async function linkParentToStudent(formData: FormData) {
   revalidatePath("/access");
 }
 
+export async function setUserStatus(formData: FormData) {
+  const context = await requireManageUsers();
+  const userId = String(formData.get("userId") || "");
+  const status = String(formData.get("status") || "inactive");
+  if (!["active", "inactive"].includes(status)) redirect(accessUrl("error", "Status user tidak valid."));
+  if (userId === context.userId) redirect(accessUrl("error", "Tidak bisa mengubah status akun sendiri."));
+
+  const user = await prisma.user.findFirst({
+    where: { id: userId, tenantId: context.tenantId },
+    include: { userRoles: { include: { role: true } } },
+  });
+  if (!user) redirect(accessUrl("error", "User tidak ditemukan."));
+  if (status === "inactive" && user.userRoles.some((assignment) => assignment.role.name === ROLES.ORGANIZATION_OWNER)) {
+    const owners = await prisma.user.count({
+      where: {
+        tenantId: context.tenantId,
+        status: "active",
+        userRoles: { some: { role: { name: ROLES.ORGANIZATION_OWNER } } },
+      },
+    });
+    if (owners <= 1) redirect(accessUrl("error", "Minimal satu owner aktif harus tersisa."));
+  }
+
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: user.id }, data: { status } }),
+    prisma.auditLog.create({
+      data: {
+        tenantId: context.tenantId,
+        actorId: context.userId,
+        action: status === "active" ? "access.user.activated" : "access.user.deactivated",
+        entityType: "user",
+        entityId: user.id,
+        beforeJson: JSON.stringify({ status: user.status }),
+        afterJson: JSON.stringify({ status }),
+      },
+    }),
+  ]);
+  revalidatePath("/access");
+  redirect(accessUrl("ok", `User ${user.name} ${status === "active" ? "diaktifkan" : "dinonaktifkan"}.`));
+}
+
+export async function deleteTenantUser(formData: FormData) {
+  const context = await requireManageUsers();
+  const userId = String(formData.get("userId") || "");
+  if (userId === context.userId) redirect(accessUrl("error", "Tidak bisa menghapus akun sendiri."));
+
+  const user = await prisma.user.findFirst({
+    where: { id: userId, tenantId: context.tenantId },
+    include: { userRoles: { include: { role: true } } },
+  });
+  if (!user) redirect(accessUrl("error", "User tidak ditemukan."));
+  if (user.userRoles.some((assignment) => assignment.role.name === ROLES.ORGANIZATION_OWNER)) {
+    const owners = await prisma.user.count({
+      where: { tenantId: context.tenantId, userRoles: { some: { role: { name: ROLES.ORGANIZATION_OWNER } } } },
+    });
+    if (owners <= 1) redirect(accessUrl("error", "Owner terakhir tidak bisa dihapus."));
+  }
+
+  await prisma.$transaction([
+    prisma.auditLog.create({
+      data: {
+        tenantId: context.tenantId,
+        actorId: context.userId,
+        action: "access.user.deleted",
+        entityType: "user",
+        entityId: user.id,
+        beforeJson: JSON.stringify({ name: user.name, email: user.email }),
+      },
+    }),
+    prisma.user.delete({ where: { id: user.id } }),
+  ]);
+  revalidatePath("/access");
+  redirect(accessUrl("ok", `User ${user.name} (${user.email}) dihapus.`));
+}
+
 export async function updateUserPassword(formData: FormData) {
   const context = await requireManageUsers();
   const userId = String(formData.get("userId") || "");

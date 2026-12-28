@@ -6,7 +6,7 @@ Sistem manajemen bimbingan belajar (multi-tenant, single-cabang) berbasis Next.j
 
 - Login + session cookie + RBAC berbasis permission (9 role sistem: Platform Super Admin, Organization Owner, Branch Manager, Admin, Academic Coordinator, Tutor, Finance, Student, Parent/Guardian).
 - Permission per modul/aksi, akses branch-level, data ownership tutor, akses self student, dan akses parent-child berbasis relasi aktif.
-- Halaman **Roles & Access** untuk membuat user (email duplikat ditolak), assign role/cabang, reset password user, dan menautkan parent ke student.
+- Halaman **Roles & Access** untuk membuat user (email duplikat ditolak), assign role/cabang, reset password, menonaktifkan/mengaktifkan, menghapus user (dengan pengaman owner terakhir), dan menautkan parent ke student.
 - Halaman **Profil & Password** (`/profile`) untuk setiap user mengubah password-nya sendiri (verifikasi password lama).
 - Isolasi data per `tenantId` pada query utama (master data, siswa, paket, kelas, sesi, invoice, payment).
 - Master data: tenant, cabang default, mapel, pengguna, role, paket belajar.
