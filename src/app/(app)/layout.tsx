@@ -74,6 +74,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <div className="mt-2 border-t border-slate-100 px-2 pt-2 text-xs text-slate-500">
                 <p className="font-medium text-slate-700">{session.name}</p>
                 <p className="truncate">{session.email}</p>
+                <Link href="/profile" className="mt-1 inline-block text-teal-700 hover:underline">Profil &amp; Password</Link>
               </div>
               <form action={logoutAction} className="p-2">
                 <button className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">Keluar</button>
@@ -90,6 +91,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <p className="font-medium text-slate-700">{session.name}</p>
           <p>{session.email}</p>
           <p className="mt-1">{session.roles.join(", ")}</p>
+          <Link href="/profile" className="mt-2 inline-block text-teal-700 hover:underline">Profil &amp; Password</Link>
           <p className="mt-3 sensor-indicator"><span className="sensor-dot" /> Sensor Grid Aktif</p>
         </div>
         <form action={logoutAction} className="mt-4 hidden md:block">

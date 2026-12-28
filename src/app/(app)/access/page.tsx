@@ -7,12 +7,18 @@ import {
   assignUserRole,
   createTenantUser,
   linkParentToStudent,
+  updateUserPassword,
 } from "@/app/actions/access";
 
 export const instant = false;
 
-export default async function AccessPage() {
+export default async function AccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ok?: string; error?: string }>;
+}) {
   const context = await requirePermission(PERMISSIONS.TENANT_ROLE_ASSIGN);
+  const { ok, error } = await searchParams;
   const [users, branches, students, guardianProfiles, roleAssignments, branchAssignments, links] =
     await Promise.all([
       prisma.user.findMany({
@@ -60,6 +66,9 @@ export default async function AccessPage() {
       <p className="mt-1 text-sm text-slate-500">
         Kelola peran, akses cabang, dan relasi orang tua-siswa.
       </p>
+
+      {ok && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{ok}</p>}
+      {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       <form action={createTenantUser} className="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
         <input name="name" placeholder="Nama" required className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
@@ -111,6 +120,11 @@ export default async function AccessPage() {
                         {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
                       </select>
                       <button className="text-xs underline">Assign</button>
+                    </form>
+                    <form action={updateUserPassword} className="flex gap-1">
+                      <input type="hidden" name="userId" value={user.id} />
+                      <input name="password" type="password" required minLength={6} placeholder="Password baru" className="w-28 rounded border border-slate-300 px-2 py-1 text-xs" />
+                      <button className="text-xs underline">Reset password</button>
                     </form>
                   </div>
                 </td>

@@ -17,6 +17,14 @@ async function requireManageUsers() {
   return context;
 }
 
+function accessUrl(kind: "ok" | "error", message: string) {
+  return `/access?${new URLSearchParams({ [kind]: message }).toString()}`;
+}
+
+function profileUrl(kind: "ok" | "error", message: string) {
+  return `/profile?${new URLSearchParams({ [kind]: message }).toString()}`;
+}
+
 async function getRole(tenantId: string, name: string) {
   const role = await prisma.role.findFirst({ where: { tenantId, name } });
   if (!role) throw new Error(`Role ${name} belum tersedia. Jalankan db:seed.`);
@@ -32,7 +40,17 @@ export async function createTenantUser(formData: FormData) {
   const roleName = TENANT_ROLE_KEYS.find((role) => role === roleValue);
   const branchId = String(formData.get("branchId") || "") || null;
 
-  if (!name || !email || !roleName) return;
+  if (!name || !email || !roleName) {
+    redirect(accessUrl("error", "Nama, email, dan role wajib diisi."));
+  }
+  if (password.length < 6) {
+    redirect(accessUrl("error", "Password awal minimal 6 karakter."));
+  }
+
+  const existing = await prisma.user.findFirst({ where: { tenantId: context.tenantId, email } });
+  if (existing) {
+    redirect(accessUrl("error", `Email ${email} sudah terdaftar atas nama ${existing.name}. Gunakan fitur reset password di tabel user.`));
+  }
 
   const role = await getRole(context.tenantId, roleName);
   const user = await prisma.user.create({
@@ -94,6 +112,7 @@ export async function createTenantUser(formData: FormData) {
   });
 
   revalidatePath("/access");
+  redirect(accessUrl("ok", `User ${name} (${email}) dibuat dengan role ${roleName}.`));
 }
 
 export async function assignUserRole(formData: FormData) {
@@ -217,4 +236,60 @@ export async function linkParentToStudent(formData: FormData) {
     },
   });
   revalidatePath("/access");
+}
+
+export async function updateUserPassword(formData: FormData) {
+  const context = await requireManageUsers();
+  const userId = String(formData.get("userId") || "");
+  const password = String(formData.get("password") || "");
+  if (password.length < 6) redirect(accessUrl("error", "Password baru minimal 6 karakter."));
+
+  const user = await prisma.user.findFirst({ where: { id: userId, tenantId: context.tenantId } });
+  if (!user) redirect(accessUrl("error", "User tidak ditemukan."));
+
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(password, 10) } }),
+    prisma.auditLog.create({
+      data: {
+        tenantId: context.tenantId,
+        actorId: context.userId,
+        action: "access.user.password_reset",
+        entityType: "user",
+        entityId: user.id,
+        afterJson: JSON.stringify({ email: user.email }),
+      },
+    }),
+  ]);
+  revalidatePath("/access");
+  redirect(accessUrl("ok", `Password ${user.name} diperbarui.`));
+}
+
+export async function changeOwnPassword(formData: FormData) {
+  const context = await requireAccessContext();
+  const currentPassword = String(formData.get("currentPassword") || "");
+  const newPassword = String(formData.get("newPassword") || "");
+  const confirmPassword = String(formData.get("confirmPassword") || "");
+
+  if (newPassword.length < 6) redirect(profileUrl("error", "Password baru minimal 6 karakter."));
+  if (newPassword !== confirmPassword) redirect(profileUrl("error", "Konfirmasi password tidak cocok."));
+
+  const user = await prisma.user.findUnique({ where: { id: context.userId } });
+  if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    redirect(profileUrl("error", "Password saat ini salah."));
+  }
+
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(newPassword, 10) } }),
+    prisma.auditLog.create({
+      data: {
+        tenantId: context.tenantId,
+        actorId: context.userId,
+        action: "access.own_password_changed",
+        entityType: "user",
+        entityId: user.id,
+        afterJson: JSON.stringify({ self: true }),
+      },
+    }),
+  ]);
+  redirect(profileUrl("ok", "Password Anda diperbarui."));
 }
