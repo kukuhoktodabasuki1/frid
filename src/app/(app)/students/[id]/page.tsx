@@ -218,7 +218,7 @@ export default async function StudentDetailPage({
             {student.notes.map((note) => (
               <li key={note.id} className="rounded-lg bg-slate-50 px-3 py-2 text-xs">
                 <p className="text-slate-700">{note.note}</p>
-                <p className="mt-1 flex items-center justify-between text-slate-400">
+                <div className="mt-1 flex items-center justify-between text-slate-400">
                   <span>{note.authorId ? actorName.get(note.authorId) ?? "user" : "sistem"} · {fmtDateTime(note.createdAt)}</span>
                   {canUpdateStudent && (
                     <form action={deleteStudentNote}>
@@ -227,7 +227,7 @@ export default async function StudentDetailPage({
                       <button className="text-red-600 hover:underline">Hapus</button>
                     </form>
                   )}
-                </p>
+                </div>
               </li>
             ))}
           </ul>

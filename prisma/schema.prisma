@@ -115,6 +115,7 @@ model Tenant {
   usageAlerts     TenantUsageAlert[]
   programs        Program[]
   curricula       Curriculum[]
+  whatsAppMessages WhatsAppMessage[]
 
   @@index([status])
 }
@@ -1331,4 +1332,27 @@ model LeadStatusHistory {
   lead AdmissionLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
 
   @@index([leadId, createdAt])
+}
+
+model WhatsAppMessage {
+  id                String    @id @default(cuid())
+  tenantId          String
+  guardianId        String?
+  studentId         String?
+  invoiceId         String?
+  to                String
+  body              String
+  templateName      String?
+  status            String    @default("PENDING") // PENDING, SENT, FAILED, SKIPPED
+  attempts          Int       @default(0)
+  error             String?
+  providerMessageId String?
+  sentAt            DateTime?
+  createdBy         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, status, createdAt])
 }
